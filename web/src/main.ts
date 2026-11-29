@@ -6,6 +6,8 @@ import { configured, COOKIE_DOMAIN, COOKIE_NAME, SUPABASE_KEY, SUPABASE_URL } fr
 import { loadToday, renderToday, save, toggle, type TodayData } from './today.ts'
 import { mountNotify, refresh } from './notify.ts'
 import { sketchAll } from './sketch.ts'
+import { renderInterviews } from './interviews.ts'
+import { mountWhy, renderWhy } from './why.ts'
 
 // The Studia site: the home page (/), the daily plan (/today, today.ts), the shared login
 // (/login?app=…&next=…) and sign-out (/logout). An app sends a signed-out learner to /login with the page they wanted; after
@@ -157,6 +159,19 @@ function showError(message: string) {
 }
 
 async function start() {
+  // The interview guide and the perks page: reading only, no sign-in needed.
+  if (path === '/interviews') {
+    document.title = 'Interviews · Studia'
+    view(`${brand}${renderInterviews()}`)
+    return
+  }
+  if (path === '/why') {
+    document.title = 'Why · Studia'
+    view(`${brand}${renderWhy()}`)
+    mountWhy(root)
+    return
+  }
+
   if (!supabase) {
     view(`${brand}<section class="card center"><h1>Studia isn't set up yet</h1><p class="muted">This build has no Supabase settings (VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY).</p></section>${appCards(null)}`)
     return
@@ -220,6 +235,7 @@ async function start() {
       ${session ? '' : `<p class="error" id="error">${failed ? esc(failed) : ''}</p>${signInButton()}${fine}`}
     </section>
     ${session ? `<a class="today-link" href="/today"><span><strong>Today's plan</strong><br /><span class="muted">Your checklist across all three apps, to 1 August 2027.</span></span><span aria-hidden="true">→</span></a>` : ''}
+    <nav class="home-links"><a class="btn" href="/why">✨ Why you're doing this</a><a class="btn" href="/interviews">Interviews, round by round</a></nav>
     ${session ? userBox(session) : ''}
     ${appCards(session)}`)
   document.getElementById('signin')?.addEventListener('click', () => void signIn())
