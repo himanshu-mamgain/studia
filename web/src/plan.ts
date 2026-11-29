@@ -10,6 +10,7 @@
 // Pure functions only: no DOM, no network (today.ts does those). Tested in plan.test.ts.
 
 import content from './content.json'
+import { mergeHabits, type Habits } from './habits.ts'
 
 export const START = '2026-11-25'
 export const GOAL = '2027-08-01'
@@ -70,6 +71,8 @@ export interface StudiaState {
   ticks: Record<string, number>
   /** Older days, summed up: date → [done, total]. */
   history: Record<string, [number, number]>
+  /** The daily habits and their 30-day round (habits.ts). Missing in rows saved before habits existed. */
+  habits?: Habits
 }
 
 export const emptyState = (): StudiaState => ({ version: 1, days: {}, ticks: {}, history: {} })
@@ -360,5 +363,6 @@ export function streak(date: string, done: Done, state: StudiaState): number {
 export function mergeState(a: StudiaState, b: StudiaState): StudiaState {
   const ticks = { ...b.ticks }
   for (const [k, t] of Object.entries(a.ticks)) if (Math.abs(t) > Math.abs(ticks[k] ?? 0)) ticks[k] = t
-  return { version: 1, days: { ...b.days, ...a.days }, ticks, history: { ...b.history, ...a.history } }
+  const habits = mergeHabits(a.habits, b.habits)
+  return { version: 1, days: { ...b.days, ...a.days }, ticks, history: { ...b.history, ...a.history }, ...(habits && { habits }) }
 }

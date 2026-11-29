@@ -18,6 +18,11 @@ each app's code is in its own repo.
   list, hand ticks, history). The study lists come from each app's published JSON (Structura `/topics.json`,
   DSA Atlas `/checklist.json`, Schemata `/plan.json`), refreshed into `web/src/content.json` by
   `web/scripts/content.mjs` before each build. `npm test --prefix web` checks the plan.
+- **Daily habits** (`web/src/habits.ts`, a card on `/today`): a few small things to do every day (wake up,
+  plank, learn, move), in rounds of 30 days, shown as a punch card. A missed day never resets the count: the
+  day number only goes up when every habit of a day is ticked. Today and yesterday can be ticked; older days
+  are kept as "full" or dropped. Kept in Studia's row as `habits` (newest list, newest round and latest tick
+  win on every device). `npm test --prefix web` checks it.
 - **Reminders** (`web/src/notify.ts`, `web/public/sw.js`, `netlify/functions`): 11:00, 17:00 and 21:30 in
   the learner's time. The Today page works out the texts for today and the next 7 days and sends only those
   to `/api/push`, which keeps them in Netlify Blobs; `push-send` sends what's due every 15 minutes. Never

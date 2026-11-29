@@ -3,7 +3,9 @@ import { createBrowserClient } from '@supabase/ssr'
 import { createClient, type Session } from '@supabase/supabase-js'
 import { APPS, appById, safeNext, type StudiaApp } from './apps.ts'
 import { configured, COOKIE_DOMAIN, COOKIE_NAME, SUPABASE_KEY, SUPABASE_URL } from './config.ts'
-import { loadToday, renderToday, save, toggle, type TodayData } from './today.ts'
+import { type HabitView, loadToday, renderToday, save, toggle, type TodayData } from './today.ts'
+import { emptyHabits, restart, setHabits, toggleHabit } from './habits.ts'
+import { addDays, dayOf } from './plan.ts'
 import { mountNotify, refresh } from './notify.ts'
 import { sketchAll } from './sketch.ts'
 
@@ -228,9 +230,11 @@ async function start() {
 /** The Today page: draws it, saves hand ticks, and reloads when you come back from an app. */
 async function showToday(session: Session) {
   let data: TodayData
+  let habitView: HabitView = 'today'
   const draw = () => {
-    view(`${brand}${renderToday(data)}`)
-    root.querySelectorAll<HTMLButtonElement>('button.tick:not([disabled])').forEach((b) =>
+    view(`${brand}${renderToday(data, Date.now(), habitView)}`)
+    wireHabits()
+    root.querySelectorAll<HTMLButtonElement>('button.tick[data-key]:not([disabled])').forEach((b) =>
       b.addEventListener('click', () => {
         data = { ...data, state: toggle(data.state, b.dataset.key!) }
         draw()
@@ -240,6 +244,50 @@ async function showToday(session: Session) {
     )
     const box = document.getElementById('notify')
     if (box) void mountNotify(box, () => data)
+  }
+  // Daily habits (habits.ts): ticks, today or yesterday, editing and starting a new round.
+  const habits = () => data.state.habits ?? emptyHabits(dayOf(Date.now()))
+  const keep = (h: ReturnType<typeof habits>) => {
+    data = { ...data, state: { ...data.state, habits: h } }
+    draw()
+    void save(supabase!, session, data.state)
+  }
+  const wireHabits = () => {
+    root.querySelectorAll<HTMLButtonElement>('button[data-habit]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const today = dayOf(Date.now())
+        keep(toggleHabit(habits(), habitView === 'today' ? today : addDays(today, -1), b.dataset.habit!))
+      }),
+    )
+    root.querySelectorAll<HTMLButtonElement>('button[data-habit-day]').forEach((b) =>
+      b.addEventListener('click', () => {
+        habitView = b.dataset.habitDay as HabitView
+        draw()
+      }),
+    )
+    const list = document.getElementById('habit-list')
+    list?.addEventListener('click', (e) => {
+      const rm = (e.target as HTMLElement).closest('[data-habit-rm]')
+      if (rm && list.children.length > 1) rm.closest('li')?.remove()
+    })
+    document.getElementById('habit-add')?.addEventListener('click', () => {
+      const li = document.createElement('li')
+      li.innerHTML = `<input type="text" data-habit-name="h${Date.now().toString(36)}" maxlength="80" aria-label="Habit" placeholder="A small habit" /><button type="button" class="btn" data-habit-rm>Remove</button>`
+      list?.append(li)
+      li.querySelector('input')?.focus()
+    })
+    document.getElementById('habit-save')?.addEventListener('click', () => {
+      const names = [...root.querySelectorAll<HTMLInputElement>('input[data-habit-name]')].map((i) => ({ id: i.dataset.habitName!, name: i.value }))
+      keep(setHabits(habits(), names))
+    })
+    const confirm = document.getElementById('habit-confirm')
+    document.getElementById('habit-restart')?.addEventListener('click', () => {
+      if (confirm) confirm.hidden = false
+    })
+    document.getElementById('habit-no')?.addEventListener('click', () => {
+      if (confirm) confirm.hidden = true
+    })
+    document.getElementById('habit-yes')?.addEventListener('click', () => keep(restart(habits(), dayOf(Date.now()))))
   }
   const load = async () => {
     data = await loadToday(supabase!, session)
