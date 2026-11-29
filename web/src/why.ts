@@ -1,7 +1,7 @@
 import { animate, stagger, utils } from 'animejs'
 import { createDrawable } from 'animejs/svg'
 import { daysBetween, dayOf, GOAL, START } from './plan.ts'
-import { PERKS } from './perks.ts'
+import { COMPANIES, COMPANIES_CHECKED, PERKS, type Company } from './perks.ts'
 import { sketchAll } from './sketch.ts'
 
 // The Why page (/why): the job at the end of the plan, made worth wanting. A countdown to
@@ -46,6 +46,11 @@ export function renderWhy(now = Date.now()): string {
         <div><h2>${esc(p.title)}</h2><p>${esc(p.scene)}</p>${p.number ? `<p class="perk-number">${esc(p.number)}</p>` : ''}</div>
       </li>`,
     ).join('')}</ul>
+    <section class="co-head">
+      <h2>Where it could be</h2>
+      <p class="muted">The companies on your list, with what their employees report. Closest to a 5-day week with hybrid work first. Checked ${COMPANIES_CHECKED}; ask HR, as policies change.</p>
+    </section>
+    <ul class="companies">${COMPANIES.map(company).join('')}</ul>
     <section class="card mine">
       <h2>Your own reasons</h2>
       <p class="muted">Write what you'll do with the new job: a place, a person, a thing. They stay on this device.</p>
@@ -54,6 +59,26 @@ export function renderWhy(now = Date.now()): string {
     </section>
     <a class="today-link" href="/today"><span><strong>Earn it today</strong><br /><span class="muted">Your checklist for today across all three apps.</span></span><span aria-hidden="true">→</span></a>
     <p class="row center-row"><a class="btn" href="/interviews">How the interviews work</a></p>`
+}
+
+function company(c: Company): string {
+  const bar = c.work
+    ? `<div class="co-work" role="img" aria-label="${c.work.office}% office, ${c.work.hybrid}% hybrid, ${c.work.remote}% remote">
+        <span class="w-office" style="width:${c.work.office}%"></span><span class="w-hybrid" style="width:${c.work.hybrid}%"></span><span class="w-remote" style="width:${c.work.remote}%"></span>
+      </div>
+      <p class="co-legend"><span><i class="w-office"></i>Office ${c.work.office}%</span><span><i class="w-hybrid"></i>Hybrid ${c.work.hybrid}%</span><span><i class="w-remote"></i>Remote ${c.work.remote}%</span><span class="muted">· ${c.work.reviews} reviews</span></p>`
+    : ''
+  return `<li class="card co">
+    <div class="co-top"><h3>${esc(c.name)}</h3><span class="muted">${esc(c.city)}</span></div>
+    <p class="co-high">${esc(c.highlight)}</p>
+    ${bar}
+    ${c.week ? `<p class="co-week"><b>${c.week.days}</b> · reported by ${c.week.share}% of employees</p>` : ''}
+    <p class="co-perks">${c.perks.map((p) => `<span class="pill-soft">${esc(p)}</span>`).join('')}</p>
+    ${c.note ? `<p class="co-note">${esc(c.note)}</p>` : ''}
+    <p class="co-links"><a class="btn small-btn" href="${esc(c.careers)}" target="_blank" rel="noreferrer">Open roles →</a>${c.sources
+      .map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noreferrer">${esc(x.label)}</a>`)
+      .join(' · ')}</p>
+  </li>`
 }
 
 /** Wires the page: your own reasons, and the animation. */
@@ -92,12 +117,12 @@ export function mountWhy(root: HTMLElement) {
     animate(tween, { n: to, duration: 1600, ease: 'outExpo', modifier: utils.round(0), onUpdate: () => (count.textContent = String(tween.n)) })
   }
   // The perk cards rise in, one after another.
-  const cards = root.querySelectorAll<HTMLElement>('.perk, .mine, .today-link')
+  const cards = root.querySelectorAll<HTMLElement>('.perk, .co, .mine, .today-link')
   animate(cards, { opacity: [0, 1], translateY: [22, 0], duration: 700, delay: stagger(90, { start: 250 }), ease: 'outCubic' })
   // Then their hand-drawn outlines draw themselves (sketch.ts draws them a frame later).
   requestAnimationFrame(() => {
     sketchAll(root)
-    const paths = root.querySelectorAll<SVGPathElement>('.perk svg.sketch path, .mine svg.sketch path')
+    const paths = root.querySelectorAll<SVGPathElement>('.perk svg.sketch path, .co svg.sketch path, .mine svg.sketch path')
     if (paths.length) animate(createDrawable(paths), { draw: ['0 0', '0 1'], duration: 1100, delay: stagger(12, { start: 300 }), ease: 'inOutSine' })
   })
 }

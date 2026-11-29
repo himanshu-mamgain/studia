@@ -30,7 +30,7 @@ each app's code is in its own repo.
 - **Interviews and Why** (`web/src/interviews.ts`, `/interviews`; `web/src/why.ts` and `perks.ts`, `/why`): a
   round-by-round interview guide linked to the three apps, and the perks of the next job (no money figures, the
   owner's choice) with a countdown, animated with anime.js (skipped with "reduce motion"). The Today page shows one
-  perk a day. Your own reasons on /why stay in the browser (localStorage). Both pages work signed out.
+  perk a day. Your own reasons on /why stay in the browser (localStorage). /why also lists the owner's target companies (`COMPANIES` in `perks.ts`): how employees say they work and their top perks, from AmbitionBox and official posts, with sources and the date checked; re-check them now and then. Both pages work signed out.
 - `web/`: the **Studia site** (`studia-hub.netlify.app`, later `studia.dev`): the home page, the
   shared login (`/login?app=<id>&next=<page>`) and sign-out (`/logout`). Vite and TypeScript, no
   framework. `netlify.toml` at the root builds it. `npm test --prefix web` checks where the login
