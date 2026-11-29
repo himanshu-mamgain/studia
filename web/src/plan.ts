@@ -3,8 +3,9 @@
 //
 // It's a queue, not a fixed calendar: each day takes the next unfinished items of each app, at
 // that weekday's quota. Anything you miss stays at the front of the queue, so it comes back
-// tomorrow by itself and the list never piles up; the pace line says how far behind you are, and
-// Sunday adds one catch-up item per app. Items tick themselves off from each app's synced progress.
+// tomorrow by itself and the list never piles up. Revisions and hand-ticked practice (a mock, the
+// weekly review) wait the same way: a missed one stays due until you do it. The pace line says how
+// far behind you are, and Sunday adds one catch-up item per app. Items tick themselves off from each app's synced progress.
 // A day's list is kept once it's made (StudiaState.days), so what you finish stays on it, ticked.
 //
 // Pure functions only: no DOM, no network (today.ts does those). Tested in plan.test.ts.
@@ -234,6 +235,34 @@ export function pace(date: string, done: Done, state: StudiaState) {
 
 // ---------- Making a day ----------
 
+/** First-pass revisions of a Structura topic: this many days after you finish it. */
+const REVISE_AFTER = [1, 3, 7]
+
+/** How many days back a missed practice item (mock, weekly review…) is carried. */
+const CARRY_DAYS = 7
+
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+/** "Wed 26 Nov". */
+export const dayLabel = (date: string) => `${DAY_NAMES[weekday(date)]} ${+date.slice(8, 10)} ${MONTHS[+date.slice(5, 7) - 1]}`
+
+/** The practice a day asks for (mock interviews, a weekly review…), ticked by hand. */
+export function practiceFor(date: string): Item[] {
+  const items: Item[] = []
+  const phase = phaseOf(date)
+  const w = weekday(date)
+  const practice = (type: string, title: string, detail: string, url = '') =>
+    items.push({ key: `practice:${type}:${date}`, kind: 'practice', app: 'studia', title, detail, url })
+  if (phase.n === 2 && w === 6)
+    practice('design', 'Design one system in 45 minutes', 'Pick a Structura topic you finished, draw it on paper, then compare', URLS.structura)
+  if ((phase.n === 3 && (w === 3 || w === 6)) || (phase.n === 4 && w === 3))
+    practice('mock', 'Mock interview (45 minutes)', 'One DSA problem out loud, then one design, timed')
+  if (phase.n === 3 && w === 1 && date >= '2027-05-15')
+    practice('apply', 'Apply to 3 roles at product companies', 'Note each one in DSA Atlas goals')
+  if (w === 0) practice('weekly', 'Weekly review (15 minutes)', 'What went wrong this week? Move anything left to next week')
+  return items
+}
+
 /**
  * The list for `date`: the next unfinished items of each queue at the day's quota (plus one
  * catch-up per app on Sundays when behind), due revisions, and the phase's practice. `planned`
@@ -272,42 +301,64 @@ export function makeDay(date: string, done: Done, state: StudiaState, planned: S
     })
   }
 
-  // Structura revision: in the first pass, topics finished 1, 3 or 7 days before; after it,
-  // every finished topic in turn, the one revised longest ago first.
+  // Structura revision. First pass: each finished topic is revised three times, from 1, 3 and 7
+  // days after you finish it. A revision you miss stays due until you tick it (the next one then
+  // waits the usual gap after that), so missing a day only moves it, never drops it. After the
+  // first pass: every finished topic in turn, the one revised longest ago first.
   const finished = Object.entries(done.structura)
+  const revisionTicks = (id: string) =>
+    Object.entries(state.ticks)
+      .filter(([k, t]) => k.startsWith(`structura-review:${id}:`) && t > 0)
+      .map(([, t]) => t)
+      .sort((a, b) => a - b)
   // (In a forecast, topics already given to an earlier day count as just revised.)
-  const lastRevised = (id: string) =>
-    planned.has(`structura-review:${id}`)
-      ? Infinity
-      : Math.max(0, ...Object.entries(state.ticks).filter(([k]) => k.startsWith(`structura-review:${id}:`)).map(([, t]) => t))
+  const lastRevised = (id: string) => (planned.has(`structura-review:${id}`) ? Infinity : Math.max(0, ...revisionTicks(id)))
+  /** The day a topic's next first-pass revision is due, or null when all three are done. */
+  const nextRevision = (id: string, finishedAt: number): string | null => {
+    const ticks = revisionTicks(id)
+    const k = ticks.length
+    if (k >= REVISE_AFTER.length) return null
+    const byFinish = addDays(dayOf(finishedAt), REVISE_AFTER[k])
+    if (k === 0) return byFinish
+    const byLast = addDays(dayOf(ticks[k - 1]), REVISE_AFTER[k] - REVISE_AFTER[k - 1])
+    return byFinish > byLast ? byFinish : byLast
+  }
+  const dueSince = new Map<string, string>()
   const toRevise =
     phase.n === 1
-      ? finished.filter(([, at]) => [1, 3, 7].includes(daysBetween(dayOf(at), date))).map(([id]) => id)
+      ? finished
+          .filter(([id]) => !planned.has(`structura-review:${id}`))
+          .map(([id, at]) => [id, nextRevision(id, at)] as const)
+          .filter((x): x is readonly [string, string] => x[1] !== null && x[1] <= date)
+          .sort((a, b) => a[1].localeCompare(b[1]))
+          .map(([id, due]) => (dueSince.set(id, due), id))
       : finished.map(([id]) => id).sort((a, b) => lastRevised(a) - lastRevised(b))
   const titleOf = new Map(CONTENT.structura.map((t) => [t.id, t.title]))
   for (const id of toRevise.filter((id) => titleOf.has(id)).slice(0, r.structura)) {
     planned.add(`structura-review:${id}`)
+    const late = dueSince.get(id)
     items.push({
       key: `structura-review:${id}:${date}`,
       kind: 'structura-review',
       app: 'structura',
       title: titleOf.get(id)!,
-      detail: 'Revise · read the takeaways and answer the Q&As aloud',
+      detail: `Revise · ${late && late < date ? `due since ${dayLabel(late)} · ` : ''}read the takeaways and answer the Q&As aloud`,
       url: `${URLS.structura}/topic/${encodeURIComponent(id)}/?read`,
     })
   }
 
-  // Practice outside the apps.
-  const w = weekday(date)
-  const practice = (type: string, title: string, detail: string, url = '') =>
-    items.push({ key: `practice:${type}:${date}`, kind: 'practice', app: 'studia', title, detail, url })
-  if (phase.n === 2 && w === 6)
-    practice('design', 'Design one system in 45 minutes', 'Pick a Structura topic you finished, draw it on paper, then compare', URLS.structura)
-  if ((phase.n === 3 && (w === 3 || w === 6)) || (phase.n === 4 && w === 3))
-    practice('mock', 'Mock interview (45 minutes)', 'One DSA problem out loud, then one design, timed')
-  if (phase.n === 3 && w === 1 && date >= '2027-05-15')
-    practice('apply', 'Apply to 3 roles at product companies', 'Note each one in DSA Atlas goals')
-  if (w === 0) practice('weekly', 'Weekly review (15 minutes)', 'What went wrong this week? Move anything left to next week')
+  // Practice outside the apps: today's, then any from the last week you didn't tick, so a
+  // missed mock or weekly review waits for you instead of disappearing.
+  const practice = practiceFor(date)
+  for (let d = addDays(date, -CARRY_DAYS); d < date; d = addDays(d, 1)) {
+    if (d < START) continue
+    const past = state.days[d]?.filter((i) => i.kind === 'practice') ?? practiceFor(d)
+    for (const i of past) {
+      if (state.ticks[i.key] > 0 || planned.has(i.key) || practice.some((p) => p.key === i.key)) continue
+      practice.push({ ...i, detail: `Missed on ${dayLabel(d)} · ${i.detail.replace(/^Missed on [^·]+· /, '')}` })
+    }
+  }
+  items.push(...practice)
 
   for (const i of items) planned.add(i.key)
   return items
@@ -322,7 +373,7 @@ export function today(date: string, done: Done, state: StudiaState): { items: It
 
 /** The next `n` days after `date`, assuming you finish each day's list. For reminders. */
 export function forecast(date: string, todayItems: Item[], done: Done, state: StudiaState, n = 7): { date: string; items: Item[] }[] {
-  const planned = new Set(todayItems.map((i) => i.key.split(':').slice(0, i.kind === 'schemata' ? 3 : 2).join(':')))
+  const planned = new Set(todayItems.flatMap((i) => [i.key, i.key.split(':').slice(0, i.kind === 'schemata' ? 3 : 2).join(':')]))
   const out: { date: string; items: Item[] }[] = []
   for (let d = addDays(date, 1); out.length < n && d <= GOAL; d = addDays(d, 1)) out.push({ date: d, items: makeDay(d, done, state, planned) })
   return out

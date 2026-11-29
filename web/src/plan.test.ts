@@ -80,11 +80,47 @@ describe('the plan', () => {
 
   it('revises a finished Structura topic 1, 3 and 7 days later in the first phase', () => {
     const done = none()
+    const state = emptyState()
     done.structura['url-shortener'] = startOf(START) + 3600000
-    for (const [n, expect] of [[1, true], [2, false], [3, true], [7, true]] as const) {
-      const day = makeDay(addDays(START, n), done, emptyState())
-      assert.equal(day.some((i) => i.key.startsWith('structura-review:url-shortener:')), expect, `day +${n}`)
-    }
+    const revises = (n: number) => makeDay(addDays(START, n), done, state).some((i) => i.key.startsWith('structura-review:url-shortener:'))
+    assert.equal(revises(1), true, 'day +1')
+    state.ticks[`structura-review:url-shortener:${addDays(START, 1)}`] = startOf(addDays(START, 1)) + 3600000
+    assert.equal(revises(2), false, 'day +2: the first revision is done')
+    assert.equal(revises(3), true, 'day +3')
+    state.ticks[`structura-review:url-shortener:${addDays(START, 3)}`] = startOf(addDays(START, 3)) + 3600000
+    assert.equal(revises(6), false, 'day +6')
+    assert.equal(revises(7), true, 'day +7')
+    state.ticks[`structura-review:url-shortener:${addDays(START, 7)}`] = startOf(addDays(START, 7)) + 3600000
+    assert.equal(revises(8), false, 'all three done')
+  })
+
+  it('keeps a missed Structura revision until you do it, and waits the usual gap after', () => {
+    const done = none()
+    const state = emptyState()
+    done.structura['url-shortener'] = startOf(START) + 3600000
+    // Day +1's revision is missed: it's still there on day +2, marked as late.
+    const day2 = makeDay(addDays(START, 2), done, state).find((i) => i.key.startsWith('structura-review:url-shortener:'))
+    assert.ok(day2, 'carried to day +2')
+    assert.match(day2.detail, /due since Thu 26 Nov/)
+    // Done on day +2: the second one comes 2 days later (day +4), not on day +3.
+    state.ticks[day2.key] = startOf(addDays(START, 2)) + 3600000
+    const revises = (n: number) => makeDay(addDays(START, n), done, state).some((i) => i.key.startsWith('structura-review:url-shortener:'))
+    assert.equal(revises(3), false, 'day +3')
+    assert.equal(revises(4), true, 'day +4')
+  })
+
+  it('carries a missed weekly review or mock to the next day, until you tick it', () => {
+    const sunday = '2026-11-29'
+    const monday = addDays(sunday, 1)
+    const state = emptyState()
+    const carried = makeDay(monday, none(), state).find((i) => i.key === `practice:weekly:${sunday}`)
+    assert.ok(carried, "Sunday's weekly review is on Monday's list")
+    assert.match(carried.detail, /^Missed on Sun 29 Nov · /)
+    // Ticking it on Monday ticks Sunday's item, so it stops coming back.
+    state.ticks[carried.key] = startOf(monday) + 3600000
+    assert.equal(makeDay(addDays(monday, 1), none(), state).some((i) => i.key === `practice:weekly:${sunday}`), false)
+    // Not carried for ever: after a week it drops off.
+    assert.equal(makeDay(addDays(sunday, 8), none(), emptyState()).some((i) => i.key === `practice:weekly:${sunday}`), false)
   })
 
   it('forecasts the next week without giving anything twice', () => {
