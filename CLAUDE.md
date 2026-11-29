@@ -27,6 +27,10 @@ each app's code is in its own repo.
   outlines with rough.js, like Structura's diagrams (cards, buttons, tasks, the ring, bars and ticks); an
   installable app (manifest, icons, an Install button; on iPhone, Share → Add to Home Screen) that opens offline;
   dark mode; and `web/public/studia-plan.ics`, three daily calendar events (11:00, 17:00, 21:30 to 1 Aug 2027).
+- **Interviews and Why** (`web/src/interviews.ts`, `/interviews`; `web/src/why.ts` and `perks.ts`, `/why`): a
+  round-by-round interview guide linked to the three apps, and the perks of the next job (no money figures, the
+  owner's choice) with a countdown, animated with anime.js (skipped with "reduce motion"). The Today page shows one
+  perk a day. Your own reasons on /why stay in the browser (localStorage). Both pages work signed out.
 - `web/`: the **Studia site** (`studia-hub.netlify.app`, later `studia.dev`): the home page, the
   shared login (`/login?app=<id>&next=<page>`) and sign-out (`/logout`). Vite and TypeScript, no
   framework. `netlify.toml` at the root builds it. `npm test --prefix web` checks where the login
