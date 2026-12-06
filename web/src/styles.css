@@ -669,6 +669,120 @@ section.card:not(.center):not(.user),
   opacity: 0.8;
 }
 
+/* ---------- Daily habits (renderHabits in today.ts): a 30-hole punch card ---------- */
+.habits {
+  display: grid;
+  gap: 14px;
+}
+.habits h2 {
+  margin: 0 0 4px;
+}
+.habit-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px 16px;
+}
+.habit-head .muted {
+  margin: 0;
+}
+.habit-day {
+  margin: 0;
+  display: grid;
+  justify-items: end;
+  line-height: 1;
+}
+.habit-day b {
+  font-size: 2.2rem;
+  color: var(--app);
+}
+.habit-day span {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-top: 4px;
+}
+.holes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+}
+.holes li {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px dashed var(--line);
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.holes .is-done {
+  border: 0;
+  background: var(--app);
+  color: #fff;
+  font-weight: 700;
+}
+.holes .is-now {
+  border: 2px solid var(--app);
+  color: var(--text);
+  font-weight: 700;
+}
+.habit-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--app) 12%, transparent);
+}
+.seg {
+  margin: 0;
+}
+.seg .btn[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--card);
+}
+.habit-edit summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.habit-edit ul {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.habit-edit li {
+  display: flex;
+  gap: 8px;
+}
+.habit-edit input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 16px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+}
+.habit-confirm {
+  display: grid;
+  gap: 8px;
+}
+@media (max-width: 520px) {
+  .holes {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
 /* ---------- Why (/why) and the Today page's daily reason ---------- */
 
 .why-hero h1 {

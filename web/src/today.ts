@@ -22,6 +22,7 @@ import {
   type StudiaState,
   today,
 } from './plan.ts'
+import { dayFull, doneCount, emptyHabits, type Habits, isOn, progress, ROUND, settle } from './habits.ts'
 
 // The Today page (/today): the day's checklist across the three apps, read from your account.
 // The plan itself is in plan.ts; this file loads progress, keeps Studia's own row and draws it.
@@ -104,6 +105,7 @@ export async function loadToday(supabase: SupabaseClient, session: Session, now 
   const t = today(date, done, state)
   if (t.made && realToday >= START) state = { ...state, days: { ...state.days, [date]: t.items } }
   state = prune(state, date, done)
+  state = { ...state, habits: settle(state.habits ?? emptyHabits(realToday), realToday) }
   await save(supabase, session, state)
   return { date, items: t.items, next: forecast(date, t.items, done, state), done, state }
 }
@@ -148,13 +150,73 @@ function week(d: TodayData) {
   }).join('')}</ol>`
 }
 
+/** Which day the habit ticks go to: today, or yesterday (if you forgot to log it). */
+export type HabitView = 'today' | 'yesterday'
+
+const HABIT_COLOR = '#d9694f'
+
+/** The daily habits card: a 30-hole punch card, the day's habits, and editing. */
+export function renderHabits(h: Habits, now = Date.now(), view: HabitView = 'today'): string {
+  const date = dayOf(now)
+  const day = view === 'today' ? date : addDays(date, -1)
+  const p = progress(h, date)
+  const msg = p.finished
+    ? `All ${ROUND} days done. Change your habits or start a new round below.`
+    : p.todayFull
+      ? `Today is done. Day ${p.done + 1} starts tomorrow.`
+      : p.done === 0
+        ? 'Do the small version. That still counts.'
+        : `Finish today's habits to punch day ${p.done + 1}.`
+  const note = p.finished || p.todayFull || !p.missed
+    ? ''
+    : p.missed === 1
+      ? `You missed yesterday. That's fine: today is still day ${p.day}. Just don't miss two in a row.`
+      : `Welcome back. Nothing is lost: you're on day ${p.day}. Start with the smallest habit.`
+  const holes = Array.from({ length: ROUND }, (_, i) => {
+    const cls = i < p.done ? 'is-done' : i === p.done && !p.finished ? 'is-now' : ''
+    return `<li class="${cls}" aria-label="Day ${i + 1}${i < p.done ? ', done' : ''}">${i + 1}</li>`
+  }).join('')
+  const count = doneCount(h, day)
+  const row = (t: { id: string; name: string }) => {
+    const on = dayFull(h, day) || isOn(h, day, t.id)
+    return `<li class="task${on ? ' is-done' : ''}" style="--app:${HABIT_COLOR}">
+      <button type="button" class="tick" data-sketch="tick" data-habit="${esc(t.id)}" aria-pressed="${on}" aria-label="${esc(t.name)}: ${on ? 'done' : 'not done'}" title="${on ? 'Untick' : 'Tick it off'}"></button>
+      <div class="task-text"><strong>${esc(t.name)}</strong></div></li>`
+  }
+  const edit = (t: { id: string; name: string }) =>
+    `<li><input type="text" data-habit-name="${esc(t.id)}" value="${esc(t.name)}" maxlength="80" aria-label="Habit" /><button type="button" class="btn" data-habit-rm aria-label="Remove ${esc(t.name)}">Remove</button></li>`
+  return `<section class="card habits" style="--app:${HABIT_COLOR}">
+    <div class="habit-head">
+      <div><h2>Daily habits</h2><p class="muted">${esc(msg)}</p></div>
+      <p class="habit-day"><b>Day ${p.day}</b><span>of ${ROUND}</span></p>
+    </div>
+    <ol class="holes" aria-label="${p.done} of ${ROUND} days done">${holes}</ol>
+    ${note ? `<p class="habit-note">${esc(note)}</p>` : ''}
+    <div class="row seg" role="group" aria-label="Which day to tick">
+      <button type="button" class="btn" data-habit-day="today" aria-pressed="${view === 'today'}">Today</button>
+      <button type="button" class="btn" data-habit-day="yesterday" aria-pressed="${view === 'yesterday'}">Forgot yesterday?</button>
+    </div>
+    <ul class="tasks">${h.tasks.map(row).join('')}</ul>
+    <p class="fine">${view === 'today' ? 'Today' : 'Yesterday'}: ${count} of ${h.tasks.length} done. A day counts once every habit is ticked. Missing a day never resets your count.</p>
+    <details class="habit-edit">
+      <summary>Edit my habits</summary>
+      <p class="muted">Keep each one small enough to do on a bad day.</p>
+      <ul id="habit-list">${h.tasks.map(edit).join('')}</ul>
+      <p class="row"><button type="button" class="btn" id="habit-add">Add a habit</button><button type="button" class="btn primary" id="habit-save">Save habits</button><button type="button" class="btn" id="habit-restart">Start a new round</button></p>
+      <p class="habit-confirm" id="habit-confirm" hidden>This clears every punched day and starts again at day 1. Your habits stay.
+        <span class="row"><button type="button" class="btn" id="habit-yes">Clear and start again</button><button type="button" class="btn" id="habit-no">Keep my days</button></span></p>
+    </details>
+  </section>`
+}
+
+
 /** Today's reason: one perk of the next job, a different one each day, linking to /why. */
 function whyCard(date: string) {
   const p = perkOfDay(date)
   return `<a class="why-today card" href="/why"><span class="perk-icon" aria-hidden="true">${p.icon}</span><span><span class="eyebrow">Why you're doing this</span><strong>${esc(p.title)}</strong><span class="muted">${esc(p.scene)}</span></span></a>`
 }
 
-export function renderToday(d: TodayData, now = Date.now()): string {
+export function renderToday(d: TodayData, now = Date.now(), habitView: HabitView = 'today'): string {
   const { date, items, done, state } = d
   const preview = dayOf(now) < START
   const phase = phaseOf(date)
@@ -201,6 +263,7 @@ export function renderToday(d: TodayData, now = Date.now()): string {
     ${week(d)}
     <ul class="tasks">${items.map(row).join('')}</ul>
     <p class="fine center-text">Tasks tick themselves when you finish them in the app. Tick the rest by hand. Anything left moves to tomorrow.</p>
+    ${renderHabits(d.state.habits ?? emptyHabits(dayOf(now)), now, habitView)}
     ${tomorrow ? `<section class="card"><h2>Tomorrow · ${esc(fmt(tomorrow.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</h2><ul class="mini">${tomorrow.items.map((i) => `<li style="--app:${COLORS[i.app]}"><span class="dot"></span>${i.kind.endsWith('-review') ? 'Revise: ' : ''}${esc(i.title)} <span class="muted">· ${esc(APP_NAME[i.app])}</span></li>`).join('')}</ul></section>` : ''}
     <section class="card">
       <h2>Progress to 1 August</h2>
