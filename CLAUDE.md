@@ -31,10 +31,31 @@ each app's code is in its own repo.
   round-by-round interview guide linked to the three apps, and the perks of the next job (no money figures, the
   owner's choice) with a countdown, animated with anime.js (skipped with "reduce motion"). The Today page shows one
   perk a day. Your own reasons on /why stay in the browser (localStorage). /why also lists the owner's target companies (`COMPANIES` in `perks.ts`): how employees say they work and their top perks, from AmbitionBox and official posts, with sources and the date checked; re-check them now and then. Both pages work signed out.
-- `web/`: the **Studia site** (`studia-hub.netlify.app`, later `studia.dev`): the home page, the
+- `web/`: the **Studia site** (`https://himanshu-mamgain.github.io/studia/`, later `studia.dev`): the home page, the
   shared login (`/login?app=<id>&next=<page>`) and sign-out (`/logout`). Vite and TypeScript, no
-  framework. `netlify.toml` at the root builds it. `npm test --prefix web` checks where the login
+  framework. `.github/workflows/pages.yml` builds and publishes it to GitHub Pages (`BASE_PATH=/studia/`;
+  `web/src/base.ts` adds the folder to root paths, and `view()` fixes the links each page writes). `npm test --prefix web` checks where the login
   may send people (`safeNext` in `web/src/apps.ts`: only the apps' own sites and their previews).
+
+## Hosting (GitHub Pages)
+
+Netlify went down for good in December 2026. All four sites now live on GitHub Pages, one folder each, on
+one address: `https://himanshu-mamgain.github.io/` + `studia/`, `structura/`, `schemata/`, `dsa-atlas/`.
+
+- Each repo has `.github/workflows/pages.yml` (publishes `main`) and `ci.yml` (**Check**, runs on every
+  pull request: wait for it before merging; it replaced Netlify's deploy previews).
+- Build settings are GitHub Actions **variables** (public values: `VITE_SUPABASE_URL`,
+  `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_STUDIA_URL`, `VITE_REQUIRE_SIGN_IN`, `VITE_PUSH_URL`) and
+  **secrets** (anything private). The owner sets them; never in a repo.
+- **One address means one cookie.** The `studia-auth` cookie (path `/`) is shared by every app, so
+  signing in on Studia signs you in everywhere, and `continueTo` just redirects (no GitHub round trip).
+- **The login sends people only into an app's own folder** (`safeNext`): same host *and* a path inside
+  `/structura/`, `/schemata/` or `/dsa-atlas/`. Other projects can share `github.io`, so never loosen it to
+  the host alone.
+- Supabase **Authentication → URL Configuration** must list `https://himanshu-mamgain.github.io/**` as a
+  redirect URL (the owner's step).
+- Push reminders move from Netlify Functions to Supabase Edge Functions (the owner's choice). Until
+  `VITE_PUSH_URL` is set, the reminders card says they aren't set up.
 
 ## Rules
 
@@ -45,7 +66,7 @@ each app's code is in its own repo.
 - **No secrets in this repo**: no Supabase secret (service role) key, database password, or GitHub
   client secret. The Project URL and the publishable key are public and may appear in docs.
 - **Signing in is a switch, owned by the owner.** He chose to put the apps behind the Studia login
-  (`VITE_REQUIRE_SIGN_IN=true` in an app's Netlify settings). Keep it a switch: with it off, every
+  (`VITE_REQUIRE_SIGN_IN=true` in an app's GitHub Actions variables). Keep it a switch: with it off, every
   page works signed out. Either way an app still opens offline, and search engines still read it.
 - The login sends people only to the apps' own addresses. Never loosen `safeNext`, and never put a
   session token in a query string (only in the `#fragment`, which never reaches a server).

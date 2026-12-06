@@ -16,9 +16,9 @@ export const START = '2026-11-25'
 export const GOAL = '2027-08-01'
 
 export const URLS = {
-  structura: 'https://structura-web.netlify.app',
-  'dsa-atlas': 'https://dsa-atz.netlify.app',
-  schemata: 'https://schemata-web.netlify.app',
+  structura: 'https://himanshu-mamgain.github.io/structura',
+  'dsa-atlas': 'https://himanshu-mamgain.github.io/dsa-atlas',
+  schemata: 'https://himanshu-mamgain.github.io/schemata',
 } as const
 
 export type AppId = keyof typeof URLS | 'studia'
