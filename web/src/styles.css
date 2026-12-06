@@ -1078,3 +1078,90 @@ section.card:not(.center):not(.user),
   padding: 0 12px;
   font-size: 0.85rem;
 }
+
+/* ---------- Work log (/work) ---------- */
+.work-add textarea,
+.work-filter input {
+  width: 100%;
+  font: 14px/1.5 ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+}
+.work-filter input {
+  font-family: inherit;
+  font-size: 16px;
+}
+.work-buttons,
+.work-projects,
+.work-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+.work-prompt {
+  white-space: pre-wrap;
+  font-size: 13px;
+  background: var(--bg);
+  padding: 10px;
+  border-radius: 10px;
+  overflow-x: auto;
+}
+.work-list {
+  display: grid;
+  gap: 14px;
+}
+.work-entry,
+.work-list > p.card {
+  padding: 18px 16px;
+}
+.work-entry h2 {
+  margin: 2px 0 6px;
+  font-size: 1.15rem;
+}
+.work-meta {
+  margin: 0;
+  font-size: 14px;
+}
+.work-entry blockquote {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--primary);
+  background: var(--bg);
+  border-radius: 0 10px 10px 0;
+}
+.work-learned ul {
+  margin: 6px 0;
+  padding-left: 20px;
+}
+.work-topics {
+  font-size: 14px;
+}
+.work-actions {
+  margin: 10px 0 0;
+  text-align: right;
+}
+.work-chip {
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.work-chip.on {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.work-footer {
+  text-align: center;
+}
+.work-topics a {
+  color: var(--primary-2);
+}

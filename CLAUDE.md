@@ -23,6 +23,11 @@ each app's code is in its own repo.
   day number only goes up when every habit of a day is ticked. Today and yesterday can be ticked; older days
   are kept as "full" or dropped. Kept in Studia's row as `habits` (newest list, newest round and latest tick
   win on every device). `npm test --prefix web` checks it.
+- **Work log** (`web/src/work.ts`, page `/work` in `web/src/workPage.ts`): the owner's office project learnings, signed-in only.
+  Office Claude writes each learning as a paste block (`--- studia learning ---` … `--- end ---`, the prompt is `PROMPT`), and
+  he pastes it in. Kept in Studia's own row as `work` (merged by id, newest change and deletes win), so only he can read it.
+  Never put work learnings in this repo, the build or a function, and never add a token or API for writing them from outside.
+  `npm test --prefix web` checks the parser and the merge.
 - **Reminders** (`web/src/notify.ts`, `web/public/sw.js`, `supabase/functions/studia-push*`): 11:00, 17:00 and
   21:30 in the learner's time. The Today page works out the texts for today and the next 7 days and sends only
   those to the `studia-push` Edge Function (`VITE_PUSH_URL`), which keeps them in `push_records`; a pg_cron timer

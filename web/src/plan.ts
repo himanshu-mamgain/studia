@@ -12,6 +12,7 @@
 
 import content from './content.json'
 import { mergeHabits, type Habits } from './habits.ts'
+import { mergeWork, type WorkLog } from './work.ts'
 
 export const START = '2026-11-25'
 export const GOAL = '2027-08-01'
@@ -74,6 +75,8 @@ export interface StudiaState {
   history: Record<string, [number, number]>
   /** The daily habits and their 30-day round (habits.ts). Missing in rows saved before habits existed. */
   habits?: Habits
+  /** The work log (work.ts, /work). Missing in rows saved before it existed. */
+  work?: WorkLog
 }
 
 export const emptyState = (): StudiaState => ({ version: 1, days: {}, ticks: {}, history: {} })
@@ -415,5 +418,6 @@ export function mergeState(a: StudiaState, b: StudiaState): StudiaState {
   const ticks = { ...b.ticks }
   for (const [k, t] of Object.entries(a.ticks)) if (Math.abs(t) > Math.abs(ticks[k] ?? 0)) ticks[k] = t
   const habits = mergeHabits(a.habits, b.habits)
-  return { version: 1, days: { ...b.days, ...a.days }, ticks, history: { ...b.history, ...a.history }, ...(habits && { habits }) }
+  const work = mergeWork(a.work, b.work)
+  return { version: 1, days: { ...b.days, ...a.days }, ticks, history: { ...b.history, ...a.history }, ...(habits && { habits }), ...(work && { work }) }
 }

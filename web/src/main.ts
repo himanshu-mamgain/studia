@@ -3,7 +3,7 @@ import { createBrowserClient } from '@supabase/ssr'
 import { createClient, type Session } from '@supabase/supabase-js'
 import { APPS, appById, safeNext, type StudiaApp } from './apps.ts'
 import { configured, COOKIE_DOMAIN, COOKIE_NAME, SUPABASE_KEY, SUPABASE_URL } from './config.ts'
-import { type HabitView, loadToday, renderToday, save, toggle, type TodayData } from './today.ts'
+import { type HabitView, loadState, loadToday, renderToday, save, toggle, type TodayData } from './today.ts'
 import { emptyHabits, restart, setHabits, toggleHabit } from './habits.ts'
 import { addDays, dayOf } from './plan.ts'
 import { mountNotify, refresh, swUrl } from './notify.ts'
@@ -11,6 +11,8 @@ import { sketchAll } from './sketch.ts'
 import { BASE, stripBase, withBase } from './base.ts'
 import { renderInterviews } from './interviews.ts'
 import { mountWhy, renderWhy } from './why.ts'
+import { mountWork, renderWork } from './workPage.ts'
+import { mergeWork } from './work.ts'
 
 // The Studia site: the home page (/), the daily plan (/today, today.ts), the shared login
 // (/login?app=…&next=…) and sign-out (/logout). An app sends a signed-out learner to /login with the page they wanted; after
@@ -237,6 +239,19 @@ async function start() {
     return
   }
 
+  if (path === '/work') {
+    document.title = 'Work log · Studia'
+    if (!session) {
+      view(`${brand}<section class="card center login"><h1>Your work log</h1>
+        <p class="muted">Sign in to see what you've learned on your office projects. Only you can read it.</p>
+        <p class="error" id="error"></p>${signInButton()}${fine}</section>`)
+      document.getElementById('signin')!.addEventListener('click', () => void signIn())
+      return
+    }
+    await showWork(session)
+    return
+  }
+
   // Home.
   view(`${brand}
     <section class="hero">
@@ -245,10 +260,26 @@ async function start() {
       ${session ? '' : `<p class="error" id="error">${failed ? esc(failed) : ''}</p>${signInButton()}${fine}`}
     </section>
     ${session ? `<a class="today-link" href="/today"><span><strong>Today's plan</strong><br /><span class="muted">Your checklist across all three apps, to 1 August 2027.</span></span><span aria-hidden="true">→</span></a>` : ''}
-    <nav class="home-links"><a class="btn" href="/why">✨ Why you're doing this</a><a class="btn" href="/interviews">Interviews, round by round</a></nav>
+    <nav class="home-links"><a class="btn" href="/why">✨ Why you're doing this</a><a class="btn" href="/interviews">Interviews, round by round</a>${session ? '<a class="btn" href="/work">💼 Work log</a>' : ''}</nav>
     ${session ? userBox(session) : ''}
     ${appCards(session)}`)
   document.getElementById('signin')?.addEventListener('click', () => void signIn())
+}
+
+/** The work log: Studia's row is loaded fresh before each change, so a Today page open elsewhere isn't overwritten. */
+async function showWork(session: Session) {
+  let state = await loadState(supabase!, session)
+  view(`${brand}${renderWork()}`)
+  mountWork(
+    root,
+    () => state.work,
+    async (work) => {
+      // Merge with the row as it is now, so learnings added on another device stay.
+      const fresh = await loadState(supabase!, session)
+      state = { ...fresh, work: mergeWork(fresh.work, work) }
+      await save(supabase!, session, state)
+    },
+  )
 }
 
 /** The Today page: draws it, saves hand ticks, and reloads when you come back from an app. */
