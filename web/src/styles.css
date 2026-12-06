@@ -28,6 +28,8 @@ body {
   margin: 0 auto;
   padding: 20px 16px 48px;
   display: grid;
+  /* One column that never grows past the screen, whatever a child's content wants. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
 }
 
@@ -779,4 +781,300 @@ section.card:not(.center):not(.user),
   .holes {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
+}
+
+/* ---------- Why (/why) and the Today page's daily reason ---------- */
+
+.why-hero h1 {
+  font-size: clamp(2.6rem, 12vw, 3.6rem);
+  font-variant-numeric: tabular-nums;
+}
+.why-count {
+  display: inline-block;
+  min-width: 3ch;
+}
+.perks {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 640px) {
+  .perks {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.perk {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 16px;
+}
+.perk h2 {
+  margin: 0 0 4px;
+  font-size: 1.08rem;
+}
+.perk p {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+.perk-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(85, 124, 114, 0.12);
+  font-size: 1.4rem;
+}
+.perk-number {
+  color: var(--primary);
+  font-size: 0.88rem !important;
+  font-weight: 600;
+}
+.mine {
+  padding: 18px;
+}
+.mine h2 {
+  margin: 0 0 4px;
+}
+.mine-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.mine-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+.mine-remove {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+.mine-add {
+  display: flex;
+  gap: 8px;
+}
+.mine-add input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.center-row {
+  justify-content: center;
+}
+.home-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.why-today {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  color: var(--text);
+  text-decoration: none;
+}
+.why-today > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+.why-today .eyebrow {
+  color: var(--primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.why-today .muted {
+  font-size: 0.9rem;
+}
+
+/* ---------- Interviews (/interviews) ---------- */
+
+.iv-steps,
+.iv-round {
+  padding: 18px;
+}
+.iv-steps ol {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding-left: 22px;
+}
+.iv-steps li > span {
+  display: block;
+  font-size: 0.92rem;
+}
+.iv-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.iv-jump .chip,
+.iv-prep .chip {
+  --app: var(--primary);
+  text-decoration: none;
+}
+.iv-round .eyebrow {
+  margin: 0;
+  color: var(--primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.iv-round h2 {
+  margin: 2px 0 2px;
+}
+.iv-shape {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.iv-round h3 {
+  margin: 14px 0 4px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.iv-round ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.iv-round li {
+  margin-bottom: 4px;
+}
+.iv-prep a {
+  color: var(--primary);
+}
+.iv-miss li::marker {
+  color: var(--error);
+}
+
+/* Companies on /why: how their people work, and what they get. */
+.co-head h2 {
+  margin: 6px 0 4px;
+}
+.co-head .muted {
+  margin: 0;
+  font-size: 0.92rem;
+}
+.companies {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 640px) {
+  .companies {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.co {
+  padding: 16px;
+}
+.co-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.co-top h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.co-top .muted {
+  font-size: 0.82rem;
+}
+.co-high {
+  margin: 4px 0 10px;
+  font-weight: 600;
+}
+.co-work {
+  display: flex;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--line);
+}
+.w-office {
+  background: #b9b2a3;
+}
+.w-hybrid {
+  background: var(--primary);
+}
+.w-remote {
+  background: #38bdf8;
+}
+.co-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 6px 0 8px;
+  font-size: 0.8rem;
+}
+.co-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 50%;
+}
+.co-week {
+  margin: 0 0 8px;
+  font-size: 0.88rem;
+}
+.co-perks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.pill-soft {
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: rgba(85, 124, 114, 0.12);
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.co-note {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.co-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+  font-size: 0.78rem;
+}
+.co-links a:not(.btn) {
+  color: var(--muted);
+}
+.small-btn {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 0.85rem;
 }

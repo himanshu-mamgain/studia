@@ -6,8 +6,11 @@ import { configured, COOKIE_DOMAIN, COOKIE_NAME, SUPABASE_KEY, SUPABASE_URL } fr
 import { type HabitView, loadToday, renderToday, save, toggle, type TodayData } from './today.ts'
 import { emptyHabits, restart, setHabits, toggleHabit } from './habits.ts'
 import { addDays, dayOf } from './plan.ts'
-import { mountNotify, refresh } from './notify.ts'
+import { mountNotify, refresh, swUrl } from './notify.ts'
 import { sketchAll } from './sketch.ts'
+import { BASE, stripBase, withBase } from './base.ts'
+import { renderInterviews } from './interviews.ts'
+import { mountWhy, renderWhy } from './why.ts'
 
 // The Studia site: the home page (/), the daily plan (/today, today.ts), the shared login
 // (/login?app=…&next=…) and sign-out (/logout). An app sends a signed-out learner to /login with the page they wanted; after
@@ -15,12 +18,17 @@ import { sketchAll } from './sketch.ts'
 
 const root = document.getElementById('app')!
 const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1'
-const path = location.pathname.replace(/\/+$/, '') || '/'
+const path = stripBase(location.pathname).replace(/\/+$/, '') || '/'
 const query = new URLSearchParams(location.search)
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const view = (html: string) => {
   root.innerHTML = html
+  // The pages are written with root paths ("/today"); on GitHub Pages the site lives in /studia/.
+  if (BASE) root.querySelectorAll<HTMLElement>('a[href^="/"], img[src^="/"]').forEach((el) => {
+    const attr = el.tagName === 'A' ? 'href' : 'src'
+    el.setAttribute(attr, withBase(el.getAttribute(attr)!))
+  })
   wireInstall()
 }
 // Hand-drawn outlines (sketch.ts) for whatever the page draws, including cards added later.
@@ -46,7 +54,7 @@ addEventListener('appinstalled', () => {
   installPrompt = null
   wireInstall()
 })
-if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js').catch(() => undefined)
+if ('serviceWorker' in navigator) void navigator.serviceWorker.register(swUrl()).catch(() => undefined)
 
 function wireInstall() {
   const button = document.getElementById('install') as HTMLButtonElement | null
@@ -135,7 +143,9 @@ async function signIn() {
 async function continueTo(next: URL, app: StudiaApp) {
   view(`${brand}<section class="card center"><h1>Taking you to ${esc(app.name)}…</h1><p class="muted">Signed in to Studia.</p></section>`)
   next.hash = '' // Supabase adds the tokens after a '#'
-  if (COOKIE_DOMAIN && next.hostname.endsWith(COOKIE_DOMAIN.replace(/^\./, ''))) {
+  // The same site (all four apps on himanshu-mamgain.github.io), or a subdomain of the shared
+  // cookie's domain: the app reads this site's cookie, so a plain redirect is enough.
+  if (next.origin === location.origin || (COOKIE_DOMAIN && next.hostname.endsWith(COOKIE_DOMAIN.replace(/^\./, '')))) {
     location.replace(next.toString())
     return
   }
@@ -159,6 +169,19 @@ function showError(message: string) {
 }
 
 async function start() {
+  // The interview guide and the perks page: reading only, no sign-in needed.
+  if (path === '/interviews') {
+    document.title = 'Interviews · Studia'
+    view(`${brand}${renderInterviews()}`)
+    return
+  }
+  if (path === '/why') {
+    document.title = 'Why · Studia'
+    view(`${brand}${renderWhy()}`)
+    mountWhy(root)
+    return
+  }
+
   if (!supabase) {
     view(`${brand}<section class="card center"><h1>Studia isn't set up yet</h1><p class="muted">This build has no Supabase settings (VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY).</p></section>${appCards(null)}`)
     return
@@ -188,7 +211,7 @@ async function start() {
     const app = next?.app ?? appById(query.get('app'))
     if (session && next) return continueTo(next.url, next.app)
     if (session) {
-      location.replace('/')
+      location.replace(withBase('/'))
       return
     }
     view(`${brand}<section class="card center login">
@@ -222,6 +245,7 @@ async function start() {
       ${session ? '' : `<p class="error" id="error">${failed ? esc(failed) : ''}</p>${signInButton()}${fine}`}
     </section>
     ${session ? `<a class="today-link" href="/today"><span><strong>Today's plan</strong><br /><span class="muted">Your checklist across all three apps, to 1 August 2027.</span></span><span aria-hidden="true">→</span></a>` : ''}
+    <nav class="home-links"><a class="btn" href="/why">✨ Why you're doing this</a><a class="btn" href="/interviews">Interviews, round by round</a></nav>
     ${session ? userBox(session) : ''}
     ${appCards(session)}`)
   document.getElementById('signin')?.addEventListener('click', () => void signIn())

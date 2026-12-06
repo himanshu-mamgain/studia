@@ -8,7 +8,7 @@
       "name": "Structura",
       "tagline": "System design you can see working",
       "color": "#a78bfa",
-      "url": "https://structura-web.netlify.app",
+      "url": "https://himanshu-mamgain.github.io/structura",
       "studiaUrl": "https://structura.studia.dev",
       "repo": "https://github.com/himanshu-mamgain/structura"
     },
@@ -17,7 +17,7 @@
       "name": "DSA Atlas",
       "tagline": "DSA notes: brute force → optimal, complexity, revision",
       "color": "#34d399",
-      "url": "https://dsa-atz.netlify.app",
+      "url": "https://himanshu-mamgain.github.io/dsa-atlas",
       "studiaUrl": "https://atlas.studia.dev",
       "repo": "https://github.com/himanshu-mamgain/dsa-atlas"
     },
@@ -26,7 +26,7 @@
       "name": "Schemata",
       "tagline": "Databases: real SQL in your browser, interview questions, a roadmap",
       "color": "#38bdf8",
-      "url": "https://schemata-web.netlify.app",
+      "url": "https://himanshu-mamgain.github.io/schemata",
       "studiaUrl": "https://schemata.studia.dev",
       "repo": "https://github.com/himanshu-mamgain/schemata"
     }

@@ -21,9 +21,9 @@ async function get(url) {
 }
 
 const [topics, checklist, plan] = await Promise.all([
-  get('https://structura-web.netlify.app/topics.json'),
-  get('https://dsa-atz.netlify.app/checklist.json'),
-  get('https://schemata-web.netlify.app/plan.json'),
+  get('https://himanshu-mamgain.github.io/structura/topics.json'),
+  get('https://himanshu-mamgain.github.io/dsa-atlas/checklist.json'),
+  get('https://himanshu-mamgain.github.io/schemata/plan.json'),
 ])
 
 const next = {

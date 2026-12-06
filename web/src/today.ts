@@ -1,4 +1,5 @@
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
+import { perkOfDay } from './perks.ts'
 import { appById } from './apps.ts'
 import { configured } from './config.ts'
 import {
@@ -209,6 +210,12 @@ export function renderHabits(h: Habits, now = Date.now(), view: HabitView = 'tod
 }
 
 
+/** Today's reason: one perk of the next job, a different one each day, linking to /why. */
+function whyCard(date: string) {
+  const p = perkOfDay(date)
+  return `<a class="why-today card" href="/why"><span class="perk-icon" aria-hidden="true">${p.icon}</span><span><span class="eyebrow">Why you're doing this</span><strong>${esc(p.title)}</strong><span class="muted">${esc(p.scene)}</span></span></a>`
+}
+
 export function renderToday(d: TodayData, now = Date.now(), habitView: HabitView = 'today'): string {
   const { date, items, done, state } = d
   const preview = dayOf(now) < START
@@ -252,6 +259,7 @@ export function renderToday(d: TodayData, now = Date.now(), habitView: HabitView
       </div>
       ${ring(finished, items.length)}
     </section>
+    ${whyCard(date)}
     ${week(d)}
     <ul class="tasks">${items.map(row).join('')}</ul>
     <p class="fine center-text">Tasks tick themselves when you finish them in the app. Tick the rest by hand. Anything left moves to tomorrow.</p>
@@ -271,6 +279,7 @@ export function renderToday(d: TodayData, now = Date.now(), habitView: HabitView
         return `<li class="${x.n === phase.n ? 'is-now' : date > x.until ? 'is-past' : ''}"><strong>${x.n}. ${esc(x.name)}</strong><span class="muted">${esc(fmt(from, { day: 'numeric', month: 'short' }))} → ${esc(fmt(x.until, { day: 'numeric', month: 'short' }))}</span><span>${esc(x.about)}</span></li>`
       }).join('')}</ol>
     </section>
+    <p class="row center-row"><a class="btn" href="/interviews">Interviews, round by round</a><a class="btn" href="/why">Why you're doing this</a></p>
     <section class="card">
       <h2>Calendar</h2>
       <p class="muted">Three repeating events, at 11:00, 17:00 and 21:30 until 1 August, each with a link to this page.</p>

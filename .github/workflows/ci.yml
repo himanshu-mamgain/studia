@@ -1,0 +1,23 @@
+# Checks every pull request: the tests and the GitHub Pages build. Wait for it before merging.
+name: Check
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm ci --prefix web
+      - run: npm test
+      - run: npm run build --prefix web
+        env:
+          BASE_PATH: /studia/
