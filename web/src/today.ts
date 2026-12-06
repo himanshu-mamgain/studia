@@ -110,6 +110,13 @@ export async function loadToday(supabase: SupabaseClient, session: Session, now 
   return { date, items: t.items, next: forecast(date, t.items, done, state), done, state }
 }
 
+/** Studia's row on its own, merged from this device and the account, without making a day's list (for /work). */
+export async function loadState(supabase: SupabaseClient, session: Session): Promise<StudiaState> {
+  const { data } = await supabase.from('app_progress').select('data').eq('user_id', session.user.id).eq('app', 'studia').maybeSingle()
+  const remote = data?.data as StudiaState | undefined
+  return remote?.version === 1 ? mergeState(loadLocal(), remote) : loadLocal()
+}
+
 /** Saves Studia's row locally and to your account. Before the owner runs the 'studia' migration, the account refuses it; the local copy still works. */
 export async function save(supabase: SupabaseClient, session: Session, state: StudiaState) {
   saveLocal(state)
