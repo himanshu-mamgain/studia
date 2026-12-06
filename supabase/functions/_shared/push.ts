@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 
-// What the push functions store and send, kept free of Netlify and network code so it can be
+// What the push functions store and send, kept free of storage and network code so it can be
 // tested on its own (push.test.ts). Ported from Structura's netlify/lib/push.ts.
 //
 // Nothing here knows your progress: the Today page works out the day's reminders (web/src/notify.ts)

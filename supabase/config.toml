@@ -1,0 +1,11 @@
+# Only what `supabase functions deploy` needs. The project itself is set up by hand (docs/accounts.md).
+project_id = "studia"
+
+# The apps call these from GitHub Pages with no Supabase session (and the publishable key isn't a
+# JWT), so the gateway doesn't check one. The functions check what they need themselves: the
+# timers' secret for the send functions, a well-formed push subscription for the rest.
+[functions.studia-push]
+verify_jwt = false
+
+[functions.studia-push-send]
+verify_jwt = false
