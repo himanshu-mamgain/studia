@@ -18,11 +18,12 @@ each app's code is in its own repo.
   list, hand ticks, history). The study lists come from each app's published JSON (Structura `/topics.json`,
   DSA Atlas `/checklist.json`, Schemata `/plan.json`), refreshed into `web/src/content.json` by
   `web/scripts/content.mjs` before each build. `npm test --prefix web` checks the plan.
-- **Reminders** (`web/src/notify.ts`, `web/public/sw.js`, `netlify/functions`): 11:00, 17:00 and 21:30 in
-  the learner's time. The Today page works out the texts for today and the next 7 days and sends only those
-  to `/api/push`, which keeps them in Netlify Blobs; `push-send` sends what's due every 15 minutes. Never
-  send progress to the functions. Needs `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` in
-  Netlify's environment variables (set by the owner; never in this repo). `npm test` at the root checks both.
+- **Reminders** (`web/src/notify.ts`, `web/public/sw.js`, `supabase/functions/studia-push*`): 11:00, 17:00 and
+  21:30 in the learner's time. The Today page works out the texts for today and the next 7 days and sends only
+  those to the `studia-push` Edge Function (`VITE_PUSH_URL`), which keeps them in `push_records`; a pg_cron timer
+  calls `studia-push-send` every 15 minutes to send what's due. Never send progress to the functions. VAPID keys,
+  `CRON_SECRET` and the Notion values are Supabase function secrets, set by the owner (`docs/push.md`); never
+  in this repo. `npm test` at the root checks the push logic and the site.
 - **Look and app** (`web/src/sketch.ts`, `web/public/manifest.webmanifest`, `web/public/sw.js`): hand-drawn
   outlines with rough.js, like Structura's diagrams (cards, buttons, tasks, the ring, bars and ticks); an
   installable app (manifest, icons, an Install button; on iPhone, Share → Add to Home Screen) that opens offline;
@@ -54,8 +55,10 @@ one address: `https://himanshu-mamgain.github.io/` + `studia/`, `structura/`, `s
   the host alone.
 - Supabase **Authentication → URL Configuration** must list `https://himanshu-mamgain.github.io/**` as a
   redirect URL (the owner's step).
-- Push reminders move from Netlify Functions to Supabase Edge Functions (the owner's choice). Until
-  `VITE_PUSH_URL` is set, the reminders card says they aren't set up.
+- **Server functions are Supabase Edge Functions** (the owner's choice): each repo keeps its own in
+  `supabase/functions/` and deploys them with `.github/workflows/supabase-functions.yml`. This repo holds
+  the shared tables and the timers (`supabase/migrations/…_push.sql`); `docs/push.md` lists every function
+  and the owner's setup. Until `VITE_PUSH_URL` is set, the reminders card says they aren't set up.
 
 ## Rules
 
