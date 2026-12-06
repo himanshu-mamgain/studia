@@ -1,0 +1,54 @@
+# Builds the Studia site and publishes it to GitHub Pages, at https://himanshu-mamgain.github.io/studia/.
+# Runs on every push to main (a merged pull request), and by hand from the Actions tab.
+#
+# Settings it reads (Settings → Secrets and variables → Actions → Variables), all public values:
+#   VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, VITE_PUSH_URL (the Supabase push function)
+# Without the first two the site still builds, with sign-in switched off.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix web
+      - name: Build
+        run: npm run build --prefix web
+        env:
+          BASE_PATH: /studia/
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_AUTH_COOKIE_DOMAIN: ${{ vars.VITE_AUTH_COOKIE_DOMAIN }}
+          VITE_PUSH_URL: ${{ vars.VITE_PUSH_URL }}
+      # GitHub Pages has no rewrites: /studia/login, /studia/today… get 404.html, so make that the site too.
+      - run: cp web/dist/index.html web/dist/404.html && touch web/dist/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

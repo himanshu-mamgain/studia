@@ -5,6 +5,9 @@
 // notification opens that page.
 
 const CACHE = 'studia-v1'
+// The site's folder: /studia/ on GitHub Pages, / elsewhere. Every path below lives inside it.
+const SCOPE = new URL(self.registration.scope)
+const inScope = (path) => new URL(path.replace(/^\//, ''), SCOPE)
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (event) =>
@@ -19,9 +22,9 @@ self.addEventListener('activate', (event) =>
 self.addEventListener('fetch', (event) => {
   const req = event.request
   const url = new URL(req.url)
-  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return
+  if (req.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE.pathname) || url.pathname.includes('/api/')) return
   // Built files never change (their names carry a hash): the saved copy is fine.
-  if (url.pathname.startsWith('/assets/')) {
+  if (url.pathname.startsWith(`${SCOPE.pathname}assets/`)) {
     event.respondWith(
       caches.match(req).then(
         (hit) =>
@@ -40,10 +43,10 @@ self.addEventListener('fetch', (event) => {
       fetch(req)
         .then((res) => {
           const copy = res.clone()
-          if (res.ok) caches.open(CACHE).then((c) => c.put('/index.html', copy))
+          if (res.ok) caches.open(CACHE).then((c) => c.put(inScope('/index.html'), copy))
           return res
         })
-        .catch(async () => (await caches.match('/index.html')) || Response.error()),
+        .catch(async () => (await caches.match(inScope('/index.html'))) || Response.error()),
     )
   }
 })
@@ -60,7 +63,7 @@ self.addEventListener('push', (event) => {
       body: data.body || '',
       // One per kind: the 17:00 nudge replaces an unread 11:00 list.
       tag: data.tag || 'studia',
-      icon: '/apple-touch-icon.png',
+      icon: inScope('/apple-touch-icon.png').href,
       data: { url: data.url || '/today' },
     }),
   )
@@ -68,7 +71,9 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const target = new URL((event.notification.data && event.notification.data.url) || '/today', self.location.origin)
+  // "/today" is the site's own page: resolve it inside the site's folder.
+  const wanted = (event.notification.data && event.notification.data.url) || '/today'
+  const target = wanted.startsWith('/') && !wanted.startsWith('//') && !wanted.startsWith(SCOPE.pathname) ? inScope(wanted) : new URL(wanted, SCOPE)
   if (target.origin !== self.location.origin) return
   event.waitUntil(
     (async () => {
@@ -95,7 +100,9 @@ self.addEventListener('pushsubscriptionchange', (event) => {
   event.waitUntil(
     (async () => {
       const fresh = event.newSubscription || (await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }))
-      await fetch('/api/push', {
+      // The page registers this worker as sw.js?push=<the push function's address> (notify.ts).
+      const push = new URL(self.location.href).searchParams.get('push') || inScope('/api/push').href
+      await fetch(push, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ subscription: fresh.toJSON(), previousEndpoint: old.endpoint }),

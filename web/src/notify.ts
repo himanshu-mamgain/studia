@@ -1,4 +1,5 @@
 import { doneAt, type Item, startOf, streak } from './plan.ts'
+import { withBase } from './base.ts'
 import type { TodayData } from './today.ts'
 
 // The daily plan's phone reminders: 11:00 (today's list), 17:00 (what's left) and 21:30 (the
@@ -55,13 +56,20 @@ const supported = () => 'serviceWorker' in navigator && 'PushManager' in window 
  * ("no active Service Worker"), so wait for ready.
  */
 async function subscription() {
-  await navigator.serviceWorker.register('/sw.js')
+  await navigator.serviceWorker.register(swUrl())
   const reg = await navigator.serviceWorker.ready
   return { reg, sub: await reg.pushManager.getSubscription() }
 }
 
+// The push function: a Supabase Edge Function on GitHub Pages (VITE_PUSH_URL), or the old
+// Netlify Function on a host that has one.
+const PUSH = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_PUSH_URL || withBase('/api/push')
+
+/** The service worker, told where the push function is (it re-subscribes on its own, rarely). */
+export const swUrl = () => `${withBase("/sw.js")}?push=${encodeURIComponent(new URL(PUSH, location.href).href)}`
+
 const send = (body: unknown) =>
-  fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  fetch(PUSH, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
 /** On every visit: keeps the reminders up to date if they're on. */
 export async function refresh(d: TodayData) {
@@ -96,7 +104,7 @@ export async function mountNotify(box: HTMLElement, getData: () => TodayData) {
       const error = box.querySelector('#push-error')!
       error.textContent = ''
       try {
-        const res = await fetch('/api/push')
+        const res = await fetch(PUSH)
         if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? 'Reminders aren\'t set up on the site yet.')
         const { publicKey } = (await res.json()) as { publicKey: string }
         if ((await Notification.requestPermission()) !== 'granted') throw new Error('Notifications weren\'t allowed.')
@@ -125,7 +133,7 @@ export async function mountNotify(box: HTMLElement, getData: () => TodayData) {
     note.textContent = res?.ok ? 'Test sent. It should arrive in a few seconds.' : `The test didn't go through${res ? ` (${(await res.json().catch(() => ({}))).error ?? res.status})` : ''}.`
   })
   box.querySelector('#push-off')!.addEventListener('click', async () => {
-    await fetch('/api/push', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub!.endpoint }) }).catch(() => undefined)
+    await fetch(PUSH, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub!.endpoint }) }).catch(() => undefined)
     await sub!.unsubscribe()
     void mountNotify(box, getData)
   })
