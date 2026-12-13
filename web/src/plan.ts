@@ -13,6 +13,7 @@
 import content from './content.json'
 import { mergeHabits, type Habits } from './habits.ts'
 import { mergeWork, type WorkLog } from './work.ts'
+import type { LockedKey } from './workCrypto.ts'
 
 export const START = '2026-11-25'
 export const GOAL = '2027-08-01'
@@ -77,6 +78,8 @@ export interface StudiaState {
   habits?: Habits
   /** The work log (work.ts, /work). Missing in rows saved before it existed. */
   work?: WorkLog
+  /** The work log's private key, locked with the owner's passphrase (workCrypto.ts). */
+  workKey?: LockedKey
 }
 
 export const emptyState = (): StudiaState => ({ version: 1, days: {}, ticks: {}, history: {} })
@@ -419,5 +422,6 @@ export function mergeState(a: StudiaState, b: StudiaState): StudiaState {
   for (const [k, t] of Object.entries(a.ticks)) if (Math.abs(t) > Math.abs(ticks[k] ?? 0)) ticks[k] = t
   const habits = mergeHabits(a.habits, b.habits)
   const work = mergeWork(a.work, b.work)
-  return { version: 1, days: { ...b.days, ...a.days }, ticks, history: { ...b.history, ...a.history }, ...(habits && { habits }), ...(work && { work }) }
+  const workKey = !a.workKey ? b.workKey : !b.workKey ? a.workKey : a.workKey.createdAt >= b.workKey.createdAt ? a.workKey : b.workKey
+  return { version: 1, days: { ...b.days, ...a.days }, ticks, history: { ...b.history, ...a.history }, ...(habits && { habits }), ...(work && { work }), ...(workKey && { workKey }) }
 }

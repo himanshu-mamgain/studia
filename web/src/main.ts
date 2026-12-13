@@ -12,7 +12,8 @@ import { BASE, stripBase, withBase } from './base.ts'
 import { renderInterviews } from './interviews.ts'
 import { mountWhy, renderWhy } from './why.ts'
 import { mountWork, renderWork } from './workPage.ts'
-import { mergeWork } from './work.ts'
+import { forRow, fromRepo, mergeWork, type WorkLog } from './work.ts'
+import { mountSecret } from './workSecret.ts'
 
 // The Studia site: the home page (/), the daily plan (/today, today.ts), the shared login
 // (/login?app=…&next=…) and sign-out (/logout). An app sends a signed-out learner to /login with the page they wanted; after
@@ -269,17 +270,31 @@ async function start() {
 /** The work log: Studia's row is loaded fresh before each change, so a Today page open elsewhere isn't overwritten. */
 async function showWork(session: Session) {
   let state = await loadState(supabase!, session)
+  // Learnings office Claude merged into the repo, opened in this browser only once the key is unlocked.
+  let repo: WorkLog = { version: 1, entries: {} }
   view(`${brand}${renderWork()}`)
-  mountWork(
+  const redraw = mountWork(
     root,
-    () => state.work,
+    () => mergeWork(state.work, repo),
     async (work) => {
       // Merge with the row as it is now, so learnings added on another device stay.
       const fresh = await loadState(supabase!, session)
-      state = { ...fresh, work: mergeWork(fresh.work, work) }
+      state = { ...fresh, work: forRow(mergeWork(fresh.work, work)!) }
       await save(supabase!, session, state)
     },
   )
+  mountSecret(root.querySelector<HTMLElement>('#work-secret')!, {
+    locked: () => state.workKey,
+    saveKey: async (workKey) => {
+      const fresh = await loadState(supabase!, session)
+      state = { ...fresh, workKey }
+      await save(supabase!, session, state)
+    },
+    opened: (items) => {
+      repo = fromRepo(items)
+      redraw()
+    },
+  })
 }
 
 /** The Today page: draws it, saves hand ticks, and reloads when you come back from an app. */

@@ -53,6 +53,7 @@ export function renderWork() {
       <p class="work-buttons"><button type="button" class="btn primary" id="work-add">Add</button><button type="button" class="btn" id="work-prompt">Copy the prompt for office Claude</button></p>
       <details><summary>What the prompt says</summary><pre class="work-prompt">${esc(PROMPT)}</pre></details>
     </section>
+    <section class="card" id="work-secret"></section>
     <section class="work-filter">
       <input type="search" id="work-search" placeholder="Search titles, tags, notes" aria-label="Search the work log" />
       <p class="work-projects" id="work-projects"></p>
@@ -62,7 +63,7 @@ export function renderWork() {
 }
 
 /** Wires the page. `get` returns the current log; `set` saves a new one. */
-export function mountWork(root: HTMLElement, get: () => WorkLog | undefined, set: (log: WorkLog) => Promise<void>) {
+export function mountWork(root: HTMLElement, get: () => WorkLog | undefined, set: (log: WorkLog) => Promise<void>): () => void {
   const list = root.querySelector<HTMLDivElement>('#work-list')!
   const search = root.querySelector<HTMLInputElement>('#work-search')!
   const projectsBox = root.querySelector<HTMLParagraphElement>('#work-projects')!
@@ -159,4 +160,6 @@ export function mountWork(root: HTMLElement, get: () => WorkLog | undefined, set
   })
 
   draw()
+  return draw
 }
+

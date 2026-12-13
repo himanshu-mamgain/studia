@@ -84,6 +84,47 @@ Rules:
 - Keep out anything confidential: no customer names, no keys, tokens, passwords, internal URLs, or company code. Describe the idea, not the code.
 - One block per learning; several blocks are fine.`
 
+/** For office Claude Code with push access to the studia repo: it encrypts and merges, nothing to paste. */
+export const PR_PROMPT = `When I say "log this", save what I learned to my Studia work log as an encrypted pull request:
+
+1. Write the learning as a Studia block (the format below) in a temporary file outside any repo, e.g. /tmp/learning.txt.
+2. In a fresh clone of github.com/himanshu-mamgain/studia, on a new branch named work-log/<YYYY-MM-DD>-<short-word>, run:
+   node web/scripts/work-add.mjs /tmp/learning.txt
+   It encrypts the block with my public key and writes one file under work-log/entries/. Delete /tmp/learning.txt afterwards.
+3. Commit only that one file with the message "chore: add work log entry". Open a pull request with that same title and an
+   empty body: never put the learning's text, title or tags in the branch name, commit, PR or any comment.
+4. Wait for the Check workflow to pass, then merge the pull request with a merge commit.
+
+${START}
+date: YYYY-MM-DD
+project: <project name, no client secrets>
+title: <one line: what the learning is about>
+tags: <3 to 6 comma-separated tags, lower case>
+context: <one or two sentences: the situation or problem>
+learned:
+- <a point, in plain words>
+- <another point: the why, a number, a gotcha>
+takeaway: <one sentence to remember>
+${END}
+
+Rules: simple English, short sentences. Keep out anything confidential: no customer names, keys, tokens, passwords,
+internal URLs or company code. Describe the idea, not the code.`
+
+/** Learnings opened from the repo's sealed entries. Their change time is 1, so a delete on any device wins. */
+export function fromRepo(opened: { id: string; at: string; text: string }[]): WorkLog {
+  const entries: Record<string, WorkEntry> = {}
+  for (const o of opened) {
+    const [e] = parseBlocks(o.text, 1, o.at).entries
+    if (e) entries[`repo-${o.id}`] = { ...e, id: `repo-${o.id}`, updatedAt: 1 }
+  }
+  return { version: 1, entries }
+}
+
+/** What's saved in the Studia row: repo learnings stay in the repo, only their deletes are kept. */
+export function forRow(log: WorkLog): WorkLog {
+  return { version: 1, entries: Object.fromEntries(Object.entries(log.entries).filter(([id, e]) => !id.startsWith('repo-') || e.deleted)) }
+}
+
 const FIELD = /^(date|project|title|tags|context|learned|takeaway)\s*:\s*(.*)$/i
 
 export interface Parsed {
