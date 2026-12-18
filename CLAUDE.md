@@ -42,6 +42,9 @@ each app's code is in its own repo.
   round-by-round interview guide linked to the three apps, and the perks of the next job (no money figures, the
   owner's choice) with a countdown, animated with anime.js (skipped with "reduce motion"). The Today page shows one
   perk a day. Your own reasons on /why stay in the browser (localStorage). /why also lists the owner's target companies (`COMPANIES` in `perks.ts`): how employees say they work and their top perks, from AmbitionBox and official posts, with sources and the date checked; re-check them now and then. Both pages work signed out.
+- **Job board link**: signed in, the home page links to Offerstar's job board (`OFFERSTAR_BOARD` in `web/src/main.ts`,
+  https://himanshu-mamgain.github.io/offerstar-board/). It is not a Studia app: it isn't in `ecosystem.json` or the app
+  switchers, and it has its own sign-in and members.
 - `web/`: the **Studia site** (`https://himanshu-mamgain.github.io/studia/`, later `studia.dev`): the home page, the
   shared login (`/login?app=<id>&next=<page>`) and sign-out (`/logout`). Vite and TypeScript, no
   framework. `.github/workflows/pages.yml` builds and publishes it to GitHub Pages (`BASE_PATH=/studia/`;
