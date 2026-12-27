@@ -1,11 +1,11 @@
 # Studia
 
-The family repo for Structura, Schemata and DSA Atlas: what they share. No app code lives here;
+The family repo for Structura, Schemata, DSA Atlas and testover: what they share. No app code lives here;
 each app's code is in its own repo.
 
-- `ecosystem.json`: the app list. When it changes, update the copy in all three apps
+- `ecosystem.json`: the app list. When it changes, update the copy in all four apps
   (Structura `apps/web/src/ecosystem.ts`, Schemata `src/ecosystem.ts`, DSA Atlas
-  `packages/shared/src/ecosystem.ts`).
+  `packages/shared/src/ecosystem.ts`, testover `src/ecosystem.ts`).
 - `docs/accounts.md`: the Studia account contract (Supabase project, `studia-auth` cookie,
   `app_progress` table, sync by read-merge-write) and the owner's setup steps. A change to the
   contract must land in all three apps.

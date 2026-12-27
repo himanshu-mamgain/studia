@@ -1,5 +1,5 @@
 {
-  "$comment": "The Studia apps. Each app keeps the same list in code (Structura: apps/web/src/ecosystem.ts; Schemata: src/ecosystem.ts; DSA Atlas: packages/shared/src/ecosystem.ts). Change it here first, then in all three. `url` is where the app lives today; `studiaUrl` is its address once studia.dev is live.",
+  "$comment": "The Studia apps. Each app keeps the same list in code (Structura: apps/web/src/ecosystem.ts; Schemata: src/ecosystem.ts; DSA Atlas: packages/shared/src/ecosystem.ts; testover: src/ecosystem.ts). Change it here first, then in all four. `url` is where the app lives today; `studiaUrl` is its address once studia.dev is live.",
   "name": "Studia",
   "domain": "studia.dev",
   "apps": [
@@ -29,6 +29,15 @@
       "url": "https://himanshu-mamgain.github.io/schemata",
       "studiaUrl": "https://schemata.studia.dev",
       "repo": "https://github.com/himanshu-mamgain/schemata"
+    },
+    {
+      "id": "testover",
+      "name": "testover",
+      "tagline": "Daily DevOps tests from real interview questions",
+      "color": "#fb923c",
+      "url": "https://himanshu-mamgain.github.io/testover",
+      "studiaUrl": "https://testover.studia.dev",
+      "repo": "https://github.com/himanshu-mamgain/testover"
     }
   ]
 }
