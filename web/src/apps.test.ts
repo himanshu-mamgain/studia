@@ -4,6 +4,8 @@ import { safeNext } from './apps.ts'
 
 test('sends people back only to the apps', () => {
   assert.equal(safeNext('https://himanshu-mamgain.github.io/structura/topic/rate-limiter/?read')?.app.id, 'structura')
+  assert.equal(safeNext('https://himanshu-mamgain.github.io/testover/?day=2')?.app.id, 'testover')
+  assert.equal(safeNext('https://himanshu-mamgain.github.io/testoverx/'), null)
   assert.equal(safeNext('https://himanshu-mamgain.github.io/structura')?.app.id, 'structura')
   assert.equal(safeNext('https://schemata.studia.dev/questions/revenue-by-category')?.app.id, 'schemata')
   assert.equal(safeNext('https://himanshu-mamgain.github.io/dsa-atlas/?page=problems')?.app.id, 'dsa-atlas')
